@@ -112,7 +112,7 @@ const position = (v: Verdict): string => {
   const said = v.location_corroboration?.ok ? `${escape(v.location_corroboration.detail)}; ` : ''
   // Only the device's word, and no registry statement read: say so, because a
   // reader shown coordinates on a green verdict assumes somebody checked them.
-  const alone = v.location.level === 'declared' && !v.location_corroboration?.ok ? '; nothing else vouches for it' : ''
+  const alone = v.location.level === 'declared' && !v.location_corroboration?.ok ? '; nothing else confirms it' : ''
   return `<p class="position"><strong>${POSITION[v.location.level] ?? escape(v.location.level)}</strong> — ${said}the device signed ${coordinates(v)}${alone}.</p>`
 }
 
@@ -445,8 +445,8 @@ const lookup = (layout: string | null | undefined, decoded: string, traceUrl: st
  * costs and asked. The verdict above is already whole.
  */
 export const markOffer = (megabytes: number): string => `<div class="panel mark" id="mark-offer">
-    <h3>This file carries no proof — but it may still carry an invisible mark</h3>
-    <p class="muted">A copy that came back from a chat app or a social network has usually lost its proof and kept the mark. Reading it needs the watermark detector: about ${Math.round(megabytes)} MB, downloaded once from where this page is served and checked against the digest it pins. Nothing about your file is sent.</p>
+    <h3>It may still carry an invisible mark</h3>
+    <p class="muted">Copies sent through chat apps or social networks often lose the proof and keep the mark. Reading it needs a one-time download of about ${Math.round(megabytes)} MB. Nothing about your file is sent.</p>
     <p><button type="button" class="btn" id="read-mark">Read the mark (about ${Math.round(megabytes)} MB)</button></p>
   </div>`
 
@@ -455,8 +455,8 @@ export const markOffer = (megabytes: number): string => `<div class="panel mark"
  * the reader's address, as with any request) and to whom, before anything is.
  */
 export const anchorOffer = (title: string, hosts: string[], anchorId: number): string => `<div class="panel anchor" id="anchor-offer">
-    <h3>This proof is anchored on ${escape(title)}, and the chain was not read</h3>
-    <p class="muted">Checking it asks ${hosts.map((h) => `<code>${escape(h)}</code>`).join(' or ')} — a public endpoint that is not ours — for anchor ${anchorId}. That number and your address are all it learns; the file and the proof stay here.</p>
+    <h3>Also recorded on ${escape(title)}, not checked yet</h3>
+    <p class="muted">Checking it asks ${hosts.map((h) => `<code>${escape(h)}</code>`).join(' or ')}, a public service that is not ours, for anchor ${anchorId}. It learns that number and your address, never the file or the proof.</p>
     <p><button type="button" class="btn" id="read-anchor">Read the anchor from the chain</button></p>
   </div>`
 

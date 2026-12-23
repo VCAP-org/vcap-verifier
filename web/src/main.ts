@@ -293,8 +293,8 @@ const markAlone = async (file: File): Promise<string> => {
   let loaded: Detector
   try { loaded = await ensureDetector() } catch {
     return `<div class="panel mark">
-      <h3>This file carries no proof — but it may still carry an invisible mark</h3>
-      <p class="muted">A copy that came back from a chat app or a social network has usually lost its proof and kept the mark. The detector could not be loaded (the reason is above), so this page could not look.</p>
+      <h3>It may still carry an invisible mark</h3>
+      <p class="muted">Copies sent through chat apps or social networks often lose the proof and keep the mark. The detector could not be loaded (the reason is above), so this page could not look.</p>
     </div>`
   }
   const video = file.type.startsWith('video/')
