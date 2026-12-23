@@ -44,13 +44,13 @@ export interface Words { headline: string, sentence: string }
  * red one opens with "Do not trust it", and "Verified" belongs to green alone.
  */
 const FILE = {
-  authentic: { headline: 'Verified', sentence: 'This file has not changed since it was sealed at capture, and what vouches for the seal checks out.' },
-  'authentic.amber': { headline: 'Intact, not fully proven', sentence: 'This file has not changed since it was sealed, but part of what vouches for the seal is not proven.' },
+  authentic: { headline: 'Verified', sentence: 'This file has not changed since it was sealed at capture.' },
+  'authentic.amber': { headline: 'Intact, not fully proven', sentence: 'This file has not changed since it was sealed, but not everything about the seal could be confirmed.' },
   'authentic.red': { headline: 'Do not trust it', sentence: 'The file has not changed since it was sealed, but a key behind the seal was revoked.' },
   verified_clip: { headline: 'Part of a longer recording', sentence: 'These are signed frames of a longer recording, not the whole of it.' },
   'verified_clip.not_read': { headline: 'Part of a longer recording', sentence: 'Some segments of this recording are signed, and their frames were not compared with this file.' },
   'verified_clip.red': { headline: 'Do not trust it', sentence: 'A key behind the seal was revoked.' },
-  frames_not_compared: { headline: 'Cannot tell', sentence: 'The proof is genuine, but nothing shows these frames are the ones it signed.' },
+  frames_not_compared: { headline: 'Cannot tell', sentence: 'The proof is genuine, but nothing shows it belongs to these frames.' },
   'frames_not_compared.red': { headline: 'Do not trust it', sentence: 'A key behind the seal was revoked.' },
   tampered: { headline: 'Do not trust it', sentence: 'This file, or its proof, changed after it was sealed.' },
   nested_proof: { headline: 'Do not trust it', sentence: 'A sealed file was sealed a second time, and the outer seal cannot be trusted.' },
@@ -64,8 +64,8 @@ export type WordingKey = keyof typeof FILE
 
 /** Only what a proof on its own can say, and never "this file": no file was given. */
 const CAPTURE: Partial<Record<WordingKey, Words>> = {
-  authentic: { headline: 'Verified', sentence: 'The proof of this capture checks out. An unaltered original gets this result.' },
-  'authentic.amber': { headline: 'Genuine, not fully proven', sentence: 'The proof of this capture is genuine, but part of what vouches for it is not proven. An unaltered original gets this result.' },
+  authentic: { headline: 'Verified', sentence: 'The proof of this capture checks out.' },
+  'authentic.amber': { headline: 'Genuine, not fully proven', sentence: 'The proof of this capture is genuine, but not everything about it could be confirmed.' },
   'authentic.red': { headline: 'Do not trust it', sentence: 'A key behind the seal of this capture was revoked.' },
   tampered: { headline: 'Do not trust it', sentence: 'The proof of this capture does not hold: its signature does not match what it says.' },
   corrupted_proof: { headline: 'Do not trust it', sentence: 'The proof of this capture is damaged and cannot be read.' },
@@ -75,27 +75,27 @@ const CAPTURE: Partial<Record<WordingKey, Words>> = {
 /** The labels that can set a ceiling (`ceilingLabels`), each in one plain sentence. */
 const REASONS: Record<string, string> = {
   'key revoked': 'The key that sealed it was revoked.',
-  'attestation key revoked': 'A certificate that vouched for the phone\'s key was revoked.',
-  'origin not hardware-attested': 'Nothing proves the key was kept in the phone\'s secure hardware.',
-  'key not in transparency log': 'The key that sealed it is not in a transparency log.',
-  'log not trusted': 'Its key is in a transparency log that is not trusted here.',
+  'attestation key revoked': 'A certificate behind the phone\'s key was revoked.',
+  'origin not hardware-attested': 'Nothing proves it was sealed inside the phone\'s secure hardware.',
+  'key not in transparency log': 'The key that sealed it is not in a public register of keys.',
+  'log not trusted': 'Its key is in a register that is not trusted here.',
   'capture time not declared': 'The proof does not say when it was taken.',
-  'registered after the declared capture': 'Its key was registered after the time the phone declares.',
+  'registered after the declared capture': 'Its key was registered after the time the phone gives for the capture.',
   'registered after the trusted time': 'Its key was registered after it was taken.',
   'revocation not checked': 'Whether its key was revoked could not be checked.',
   'chain revocation not checked': 'Whether the phone\'s certificates were revoked could not be checked.',
   'attestation chain expired, capture time not proven': 'The phone\'s certificates have expired, and nothing proves it was taken before that.',
-  'attestation app not admitted': 'The app that sealed it is not one the log admits.',
+  'attestation app not admitted': 'The app that sealed it is not on the list of accepted apps.',
   'attestation app not checked': 'Which app sealed it could not be checked.',
   'inconsistent claim': 'The phone claims more protection than its evidence proves.',
   'integrity failed': 'The phone failed its integrity check.',
-  'integrity not proven': 'Nothing proves the phone\'s software was intact.',
+  'integrity not proven': 'Nothing proves the phone\'s software had not been altered.',
   'presentation differs': 'It is not displayed the way it was signed.',
   'timing differs': 'Its frames are not timed the way they were signed.',
   'no trusted time': 'Only the phone\'s own clock says when it was taken.',
-  'sealed in secure hardware': 'Sealed with a key kept in the phone\'s secure hardware.',
-  'sealed in the TEE': 'Sealed with a key kept in the phone\'s secure hardware.',
-  'sealed in the Secure Enclave (app-attested)': 'Sealed with a key kept in the phone\'s secure hardware.'
+  'sealed in secure hardware': 'Sealed inside the phone\'s secure hardware.',
+  'sealed in the TEE': 'Sealed inside the phone\'s secure hardware.',
+  'sealed in the Secure Enclave (app-attested)': 'Sealed inside the phone\'s secure hardware.'
 }
 
 export const WORDING = { file: FILE as Record<WordingKey, Words>, capture: CAPTURE, reasons: REASONS, outcome_light: OUTCOME_LIGHT }
