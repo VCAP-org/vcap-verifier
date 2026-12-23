@@ -47,6 +47,9 @@ const SEALED: Record<string, string> = {
   secureEnclave: 'sealed in the Secure Enclave (app-attested)'
 }
 
+/** Every label `ceilingLabels` can return, so a surface can be held to have words for each. */
+export const CEILING_LABELS: readonly string[] = [...RED, ...AMBER, 'no trusted time', ...Object.values(SEALED)]
+
 /**
  * The §7 labels that set `verdict.level.ceiling`, in §7's order. Empty when
  * the verdict has no level (a proof that never reached the signature layer's

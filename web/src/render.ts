@@ -1,5 +1,5 @@
-import { ceilingLabels } from 'vcap-verify-core'
-import type { ContentCredentials, ProofSource, Verdict, WatermarkEvidence, WatermarkOutcome } from 'vcap-verify-core'
+import { ceilingLabels, summarize, verdictLight } from 'vcap-verify-core'
+import type { ContentCredentials, Light, ProofSource, Verdict, WatermarkEvidence, WatermarkOutcome } from 'vcap-verify-core'
 // The sampling policy, not a second copy of it: the page explains a refusal by
 // the same count `detector-runtime.ts` samples at, and importing the runtime
 // here would pull the engine into the bundle.
@@ -16,100 +16,13 @@ export const escape = (s: string): string =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
 
 /**
- * The colour each outcome allows at most. It is a cap and not the answer:
- * §7 gives the verdict its light as `level.ceiling`, and an *authentic* file
- * whose key is a session key is amber there, never green.
+ * §8's title and §7's labels as they are written, on one quiet line under the
+ * plain answer: the words somebody has to quote. The colour is named here too,
+ * because the card is never only a colour.
  */
-export const COLOR: Record<Verdict['outcome'], string> = {
-  // §8's outcome table: a nested proof is red, and *frames not compared* is
-  // amber — the signatures hold and nothing ties these frames to them.
-  authentic: 'green', verified_clip: 'amber', tampered: 'red', nested_proof: 'red',
-  corrupted_proof: 'red', no_proof_found: 'grey', unsupported_format_version: 'grey',
-  frames_not_compared: 'amber'
-}
-const STRICTNESS: Record<string, number> = { green: 0, amber: 1, red: 2 }
-
-/**
- * The card's colour: the stricter of the outcome's cap and the §7 ceiling, so
- * the page never paints greener than the core allows. Grey outcomes carry no
- * level — the core stops before §7 — and stay grey; so does every outcome the
- * core returns before §7 (tampered, corrupted, nested), with its own colour.
- */
-export const colour = (v: Verdict): string => {
-  const cap = COLOR[v.outcome]
-  const ceiling = v.level?.ceiling
-  if (ceiling === undefined || STRICTNESS[cap] === undefined) return cap
-  return (STRICTNESS[ceiling] as number) > (STRICTNESS[cap] as number) ? ceiling : cap
-}
-/**
- * The answer to the question the reader arrived with, in the words they would
- * use. It sits **above** the specification's title and never instead of it:
- * `TITLE` below is copied from §8 and a relabelled verdict is a different
- * verdict, so both are printed — the plain line for somebody who wants to know
- * whether to believe a photo, the spec line for somebody who has to quote it.
- *
- * "Yes" and "No" answer authenticity and nothing else. The levels a proof
- * reaches — position, trusted time, watermark — stay on their own axes below,
- * because collapsing them into the headline is how a verifier starts implying
- * things it has not checked.
- */
-export const PLAIN: Record<Verdict['outcome'], string> = {
-  authentic: 'Yes — this file is what it says it is.',
-  verified_clip: 'In part — these are signed frames of a longer recording.',
-  tampered: 'No — this file changed after it was sealed.',
-  nested_proof: 'No — a sealed file was sealed a second time, and the outer seal cannot be trusted.',
-  corrupted_proof: 'No — the proof is damaged and cannot be read.',
-  no_proof_found: 'This file carries no proof.',
-  unsupported_format_version: 'This page cannot read a proof of this version.',
-  frames_not_compared: 'Cannot tell — the proof is genuine, but nothing shows these frames are the ones it signed.'
-}
-/**
- * *Verified clip* is "these are signed frames" only when the frames were read
- * back from the container and matched (§5). Without that, somebody signed
- * some segments and this page did not look at the frames, and the headline
- * must not say more.
- */
-const CLIP_NOT_READ = 'In part — some segments of this recording are signed, and their frames were not compared with this file.'
-/**
- * The plain line when the card is not the outcome's own colour, so the largest
- * words on the card never contradict its light. "Yes" belongs to green only:
- * an authentic file under an amber ceiling is intact and something behind the
- * seal is unproven, and one under a red ceiling was sealed by a revoked key.
- * `TITLE` stays the spec's words beside it either way.
- */
-const PLAIN_BELOW: Record<string, string> = {
-  amber: 'Intact, not fully proven — unchanged since it was sealed, but not everything behind the seal is proven.',
-  red: 'Do not rely on it — the file has not changed since it was sealed, but a key behind the seal was revoked.'
-}
-// "Has not changed since it was sealed" is a fact about an *authentic* file
-// only: a clip under a red ceiling is part of a recording, not the whole one.
-const RED_CLIP = 'Do not rely on it — a key behind the seal was revoked.'
-// *No proof found* also answers a proof that is there and cannot be read
-// (§8: a payload that is not a proof is no proof). "Carries no proof" would
-// then be false about the file in the reader's hand.
-const UNREADABLE_PROOF = 'This file carries no proof this page can read.'
-// A proof read from an ancestor manifest that does not fit the file: the file
-// was made from that capture, which is not an accusation and not an absence.
-const SOURCE_CAPTURE_PROOF = 'This file carries no proof of its own — its Content Credentials carry the proof of the capture it was made from.'
-const fromAncestor = (v: Verdict): boolean => v.proof_source?.kind === 'c2pa' && v.proof_source.depth > 0
-const plain = (v: Verdict): string => {
-  const shown = colour(v)
-  if (shown === 'red' && v.outcome !== 'authentic' && shown !== COLOR[v.outcome]) return RED_CLIP
-  if (shown !== COLOR[v.outcome]) return PLAIN_BELOW[shown] ?? PLAIN[v.outcome]
-  if (v.outcome === 'no_proof_found' && fromAncestor(v)) return SOURCE_CAPTURE_PROOF
-  if (v.outcome === 'no_proof_found' && v.reason !== undefined && v.reason !== 'no trailer and no sidecar') return UNREADABLE_PROOF
-  return v.outcome === 'verified_clip' && v.content?.recomputed !== true ? CLIP_NOT_READ : PLAIN[v.outcome]
-}
-
-/**
- * The ceiling in words, beside the title: the colour, then the §7 labels that
- * set it, as the core wrote them. Only for a verdict that reached §7 — a
- * tampered file's reason is its title already.
- */
-const ceilingLine = (v: Verdict): string => {
-  if (!v.level) return ''
-  const why = ceilingLabels(v)
-  return `<p class="ceiling"><span class="badge">${escape(colour(v))}</span>${why.length ? `<span class="rest"> ${why.map(escape).join(' · ')}</span>` : ''}</p>`
+const specification = (v: Verdict): string => {
+  const why = v.level ? [verdictLight(v), ...ceilingLabels(v)] : []
+  return `<h2>${escape(TITLE[v.outcome])}</h2>${why.length ? `<p class="ceiling">${why.map(escape).join(' · ')}</p>` : ''}`
 }
 
 export const TITLE: Record<Verdict['outcome'], string> = {
@@ -122,6 +35,8 @@ export const TITLE: Record<Verdict['outcome'], string> = {
   unsupported_format_version: 'Unsupported format version',
   frames_not_compared: 'Frames not compared — the core and segment signatures hold, and nothing ties them to these frames'
 }
+
+const fromAncestor = (v: Verdict): boolean => v.proof_source?.kind === 'c2pa' && v.proof_source.depth > 0
 
 const SOURCE: Record<string, string> = {
   timestamp: 'proven by the timestamp token',
@@ -201,17 +116,21 @@ const position = (v: Verdict): string => {
   return `<p class="position"><strong>${POSITION[v.location.level] ?? escape(v.location.level)}</strong> — ${said}the device signed ${coordinates(v)}${alone}.</p>`
 }
 
-/**
- * A heading whose first clause is the status word, set as a badge. The text is
- * the same string, character for character — only the clause before the first
- * dash is wrapped, so the colour that marks the status always sits on a word
- * and a reader copying the heading copies exactly what was written.
- */
-const statusHeading = (text: string): string => {
-  const cut = text.indexOf(' — ')
-  return cut === -1
-    ? `<span class="badge">${escape(text)}</span>`
-    : `<span class="badge">${escape(text.slice(0, cut))}</span><span class="rest">${escape(text.slice(cut))}</span>`
+/** One shape per light, so two lights are never told apart by colour alone. */
+const SHAPE: Record<Light, string> = {
+  green: '<circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.3"/>',
+  amber: '<path d="M12 2.8 22 20.5H2z"/><path d="M12 9.5v5M12 17.4v.1"/>',
+  red: '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="m8.8 8.8 6.4 6.4M15.2 8.8l-6.4 6.4"/>',
+  grey: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'
+}
+const icon = (light: Light): string => `<svg class="light" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SHAPE[light]}</svg>`
+
+/** Reasons shown before the rest is folded into a count: past three, a list stops being read. */
+const REASONS_SHOWN = 3
+const reasonList = (reasons: Array<{ plain: string }>): string => {
+  if (reasons.length === 0) return ''
+  const more = reasons.length - REASONS_SHOWN
+  return `<ul class="reasons">${reasons.slice(0, REASONS_SHOWN).map((r) => `<li>${escape(r.plain)}</li>`).join('')}${more > 0 ? `<li>And ${more} more, named below.</li>` : ''}</ul>`
 }
 
 /** The §8 outcome in the spec's own spelling, with the sentence the core wrote for it. */
@@ -307,6 +226,7 @@ export interface CardOptions {
 }
 
 export const card = (name: string, v: Verdict, o: CardOptions = {}): string => {
+  const said = summarize(v)
   const checked = v.labels.filter((l) => CHECKED.has(l))
   // While the detector runs, *watermark not evaluated* is not yet an answer:
   // the row below says the mark is being read, and the label comes back if the
@@ -316,9 +236,11 @@ export const card = (name: string, v: Verdict, o: CardOptions = {}): string => {
   // verdict does **not** reach, and a paraphrase would be a different claim.
   // What changes is only how they are set — as chips under a line that
   // names them, rather than a bullet list of seven grey phrases inside a green
-  // card, which read as a list of faults and is the opposite of a ceiling.
+  // card, which read as a list of faults and is the opposite of a ceiling. The
+  // labels that set the ceiling are already named above and not repeated.
+  const named = new Set(said.reasons.map((r) => r.label))
   const lines = [
-    ...shownLabels.filter((l) => !CHECKED.has(l)).map((l) => `<li>${escape(l)}</li>`),
+    ...shownLabels.filter((l) => !CHECKED.has(l) && !named.has(l)).map((l) => `<li>${escape(l)}</li>`),
     ...v.not_evaluated.map((k) => `<li>not evaluated: <code>${escape(k)}</code></li>`)
   ]
   // What the verdict rests on, as a description list: the name of each piece of
@@ -367,18 +289,19 @@ export const card = (name: string, v: Verdict, o: CardOptions = {}): string => {
   // The core's own sentence for why the verdict stopped where it did: it names
   // no field, so it is a line above the list rather than a row of it.
   const reason = v.reason ? `<p class="reason">${escape(v.reason)}</p>` : ''
-  return `<div class="verdict ${colour(v)}">
-    <p class="lede">${escape(plain(v))}</p>
-    <h2>${statusHeading(TITLE[v.outcome])}</h2>
-    ${ceilingLine(v)}
+  return `<div class="verdict ${said.light}">
+    <p class="lede">${icon(said.light)}<span>${escape(said.headline)}</span></p>
+    <p class="sentence">${escape(said.sentence)}</p>
+    ${reasonList(said.reasons)}
     <div class="file-line">${escape(name)}</div>
+    ${specification(v)}
     ${position(v)}
     ${carriedLine(v.watermark)}
     ${checked.length
       ? `<div class="limits checked"><p class="limits-head">Also checked</p><ul class="chips">${checked.map((l) => `<li>${escape(l)}</li>`).join('')}</ul></div>`
       : ''}
     ${lines.length
-      ? `<div class="limits"><p class="limits-head">What this verdict does not cover</p><ul class="chips">${lines.join('')}</ul></div>`
+      ? `<div class="limits"><p class="limits-head">Also not covered by this verdict</p><ul class="chips">${lines.join('')}</ul></div>`
       : ''}
     ${details.length || reason
       ? `<details class="tech"><summary><span class="chev" aria-hidden="true">›</span> Technical detail</summary>${reason}${details.length ? `<dl class="kv">${details.map(([key, value, from]) => `<dt>${escape(key)}</dt><dd>${value}<span class="source">${escape(from)}</span></dd>`).join('')}</dl>${SOURCES_LEGEND}` : ''}</details>`

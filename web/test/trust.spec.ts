@@ -23,7 +23,8 @@ const corpusLog = (): string => {
 // a count that caught the second would pass for the wrong reason. They are
 // chips now and still the same list — the words are the specification's
 // either way, which is the part that must not move.
-const label = (page: import('@playwright/test').Page, text: string) => page.locator('.verdict .chips > li', { hasText: new RegExp(`^${text}$`) })
+// A label that sets the ceiling is on the ceiling line, any other is a chip.
+const label = (page: import('@playwright/test').Page, text: string) => page.locator('.verdict .chips > li, .verdict .ceiling', { hasText: new RegExp(`(^|· )${text}( ·|$)`) })
 
 test('names the log it ships with, and does not let it pass for a third party', async ({ page }) => {
   const { server, url } = await serve()

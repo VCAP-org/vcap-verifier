@@ -20,7 +20,7 @@
  * rest of the product, so this page and the console read as one thing.
  *
  * Grey scale everywhere; colour appears only to say a status, always on a
- * word (a badge, a callout), never as decoration. Light is the base; dark
+ * word (the verdict card, a callout), never as decoration. Light is the base; dark
  * redefines the same names and follows the system.
  *
  * The typeface is Geist, served from this directory next to the page (OFL,
@@ -165,19 +165,6 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--fg); margi
 .field-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .field-row input[type=text] { flex: 1 1 22rem; }
 
-/* ── Status words ─────────────────────────────────────────────────────────
-   The only place colour lives. A badge is always a word; its colour comes
-   from the block it sits in, so the status and the word cannot disagree. */
-.badge {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 2px 8px;
-  border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 1.35;
-  border: 1px solid var(--border); color: var(--fg-muted); background: var(--bg);
-}
-.badge::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.green > h2 .badge, .green > .ceiling .badge { color: var(--success); background: var(--success-bg); border-color: transparent; }
-.amber > h2 .badge, .amber > .ceiling .badge { color: var(--warning); background: var(--warning-bg); border-color: transparent; }
-.red > h2 .badge, .red > .ceiling .badge { color: var(--danger); background: var(--danger-bg); border-color: transparent; }
-
 /* ── File drop ────────────────────────────────────────────────────────── */
 .drop {
   margin-top: 28px; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
@@ -219,28 +206,29 @@ summary::-webkit-details-marker { display: none; }
 summary > .chev { display: inline-block; width: 1em; color: var(--fg-subtle); transition: transform .12s ease; }
 details[open] > summary > .chev { transform: rotate(90deg); }
 /* ── Verdict ──────────────────────────────────────────────────────────────
-   The plain answer is the only large text, because it is the answer. The
-   specification's title sits under it with its status word as a badge. */
-.verdict { margin-top: 24px; padding: 20px; }
-.verdict .lede { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; max-width: 36ch; }
-.verdict h2 { margin-top: 12px; font-size: 13px; font-weight: 400; line-height: 1.55; color: var(--fg-muted); }
-.verdict h2 .badge { vertical-align: 1px; }
-.verdict h2 .rest { margin-left: 2px; }
-/* The §7 light in words, beside the title it qualifies: the colour, then the
-   labels that set it. Small and muted like the title, because the colour of
-   the card already said it and this says why. */
-.verdict .ceiling { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--fg-muted); max-width: none; }
-.verdict .ceiling .badge { vertical-align: 1px; }
-.verdict .ceiling .rest { margin-left: 2px; }
-.verdict > h2:first-child { margin-top: 0; }
+   The answer is the only large text on the page and the only coloured
+   surface, so the light is seen before anything is read. The specification's
+   words sit under it, small, for whoever has to quote them. */
+.verdict { margin-top: 24px; padding: 20px; border-left-width: 4px; --light: var(--border-strong); }
+.verdict.green { background: var(--success-bg); border-color: var(--success); --light: var(--success); }
+.verdict.amber { background: var(--warning-bg); border-color: var(--warning); --light: var(--warning); }
+.verdict.red { background: var(--danger-bg); border-color: var(--danger); --light: var(--danger); }
+.verdict.grey { background: var(--bg-subtle); border-color: var(--border-strong); }
+.verdict .lede { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; max-width: none; }
+.verdict:not(.grey) .lede { color: var(--light); }
+.verdict .light { flex: none; width: 28px; height: 28px; }
+.verdict .sentence { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--fg); }
+.verdict .reasons { margin: 10px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: var(--fg); }
+.verdict .file-line { margin-top: 14px; font-family: var(--mono); font-size: 12.5px; color: var(--fg); overflow-wrap: anywhere; }
+.verdict h2 { margin-top: 4px; font-size: 13px; font-weight: 400; line-height: 1.55; color: var(--fg); }
+.verdict .ceiling { margin-top: 2px; font-size: 13px; line-height: 1.55; color: var(--fg); max-width: none; }
 .verdict > p { font-size: 14px; }
-.verdict .file-line { margin-top: 8px; font-family: var(--mono); font-size: 12.5px; color: var(--fg-muted); overflow-wrap: anywhere; }
 .verdict .position { margin-top: 16px; }
 .verdict .position strong { font-weight: 600; }
 /* How much of a clip carried the mark. A callout and not muted text:
    "1 of 8" and "8 of 8" are two different situations, and a reader who has
    to open a disclosure to learn which one they are in will not. */
-.verdict .carried { margin-top: 16px; max-width: none; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-subtle); font-size: 13px; }
+.verdict .carried { margin-top: 16px; max-width: none; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); font-size: 13px; }
 /* The ceilings. They are the specification's words and they stay them; as
    neutral badges under a line that names them, they read as the edge of what
    was checked rather than as a list of faults. */
@@ -248,7 +236,7 @@ details[open] > summary > .chev { transform: rotate(90deg); }
 .verdict .limits.checked + .limits { margin-top: 14px; }
 .verdict .limits-head {
   margin: 0 0 8px; font-size: 12px; font-weight: 500;
-  letter-spacing: .06em; text-transform: uppercase; color: var(--fg-muted);
+  letter-spacing: .06em; text-transform: uppercase; color: var(--fg);
 }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; max-width: none; }
 .chips li {
@@ -256,7 +244,7 @@ details[open] > summary > .chev { transform: rotate(90deg); }
   border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px;
 }
 .chips li code { font-size: 11.5px; }
-.verdict details.tech { margin: 20px -20px -20px; border-top: 1px solid var(--border); }
+.verdict details.tech { margin: 20px -20px -20px; border-top: 1px solid var(--border); background: var(--bg); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 details.tech > summary { padding: 12px 20px; color: var(--fg-muted); font-size: 13px; font-weight: 500; }
 details.tech > summary:hover { color: var(--fg); }
 details.tech .reason { margin: 0 20px 12px; font-size: 13px; }

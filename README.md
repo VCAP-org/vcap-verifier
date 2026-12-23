@@ -689,10 +689,12 @@ colours the card with the stricter of the two — the outcome's own colour
 (tampered, corrupted and nested red, clip and frames-not-compared amber, no
 proof and unsupported grey) and the ceiling — so it never paints greener than the core allows: an
 *authentic* file with a session key, or a key the log never saw, is an amber
-card, never green. Beside the §8 title it prints the ceiling and the §7 labels
+card, never green. The headline, the sentence and the reasons on the card are
+the core's (`summarize`), so every surface that shows a verdict says the same
+thing. Under the §8 title it prints the ceiling and the §7 labels
 that set it, in the core's words (`ceilingLabels`), e.g. *amber · origin not
-hardware-attested · key not in transparency log*; the plain line above says
-*intact, not fully proven* rather than *yes*. The CLI's `ceiling` line names the
+hardware-attested · key not in transparency log*; the headline above says
+*Intact, not fully proven*, because *Verified* is green's alone. The CLI's `ceiling` line names the
 same labels. A verdict the core returns before §7 (tampered, no proof) has no
 level and keeps its outcome's colour.
 

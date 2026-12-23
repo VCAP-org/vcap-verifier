@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Verdict, WatermarkOutcome } from 'vcap-verify-core'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { verify } from 'vcap-verify-core'
-import { COLOR, PLAIN, bareMark, card, colour, contentCredentials, errorCard, markOffer } from '../src/render.js'
+import { verify, verdictLight } from 'vcap-verify-core'
+import { bareMark, card, contentCredentials, errorCard, markOffer } from '../src/render.js'
 import { vectorVerdict } from '../../core/test/vector-verdict.js'
 import { jpegWithStore, manifest, store } from '../../core/test/c2pa-fixtures.js'
 import { parseTrailer } from '../../core/src/trailer.js'
@@ -108,16 +108,16 @@ describe('the sampling policy the page explains itself with', () => {
  * the page is tested on the verdict the corpus pins.
  */
 describe('the verdict colour follows the §7 ceiling', () => {
-  const lede = (html: string): string => /<p class="lede">([^<]*)<\/p>/.exec(html)?.[1] ?? ''
+  const lede = (html: string): string => (/<p class="lede">(.*?)<\/p>/.exec(html)?.[1] ?? '').replace(/<[^>]+>/g, '')
   const ceiling = (html: string): string => (/<p class="ceiling">(.*?)<\/p>/.exec(html)?.[1] ?? '').replace(/<[^>]+>/g, '')
 
   it('is green only when the ceiling is green (vector 100: registered TEE key, timestamped, device proven intact)', async () => {
     const v = await vectorVerdict('100-jpeg-registry-green-timestamped')
     const html = card('photo.jpg', v)
-    expect(colour(v)).toBe('green')
+    expect(verdictLight(v)).toBe('green')
     expect(html).toContain('<div class="verdict green">')
-    expect(lede(html)).toBe('Yes — this file is what it says it is.')
-    expect(ceiling(html)).toBe('green sealed in the TEE')
+    expect(lede(html)).toBe('Verified')
+    expect(ceiling(html)).toBe('green · sealed in the TEE')
   })
 
   it('is amber for a session key outside the log, and says so beside the title (vector 01)', async () => {
@@ -125,12 +125,14 @@ describe('the verdict colour follows the §7 ceiling', () => {
     const html = card('photo.jpg', v)
     expect(v.outcome).toBe('authentic')
     expect(html).toContain('<div class="verdict amber">')
-    // §8's title unchanged; the plain line no longer says "Yes".
-    expect(html).toContain('Authentic</span><span class="rest"> — signed at capture, file complete')
-    expect(lede(html)).toMatch(/^Intact, not fully proven — /)
-    expect(ceiling(html)).toBe('amber origin not hardware-attested · key not in transparency log · no trusted time')
-    // The chips stay: the ceiling line adds, it does not replace.
-    expect(html).toContain('<li>no trusted time</li>')
+    // §8's title unchanged; the plain line no longer says "Verified".
+    expect(html).toContain('<h2>Authentic — signed at capture, file complete</h2>')
+    expect(lede(html)).toBe('Intact, not fully proven')
+    expect(ceiling(html)).toBe('amber · origin not hardware-attested · key not in transparency log · no trusted time')
+    // Each reason once in plain words, and not again among the chips.
+    expect(html).toContain('<li>Only the phone\'s own clock says when it was taken.</li>')
+    expect(html).not.toContain('<li>no trusted time</li>')
+    expect(html).toContain('<li>not anchored</li>')
   })
 
   it('is amber when the key is in the log and its revocation was not asked (vector 49)', async () => {
@@ -145,32 +147,32 @@ describe('the verdict colour follows the §7 ceiling', () => {
     const html = card('photo.jpg', v)
     expect(v.outcome).toBe('authentic')
     expect(html).toContain('<div class="verdict red">')
-    expect(lede(html)).toMatch(/^Do not rely on it — /)
-    expect(ceiling(html)).toBe('red attestation key revoked')
+    expect(lede(html)).toBe('Do not trust it')
+    expect(ceiling(html)).toBe('red · attestation key revoked')
   })
 
   it('keeps a tampered file red with no ceiling line (vector 11)', async () => {
     const v = await vectorVerdict('11-jpeg-pixels-edited')
     const html = card('photo.jpg', v)
     expect(html).toContain('<div class="verdict red">')
-    expect(lede(html)).toBe('No — this file changed after it was sealed.')
+    expect(lede(html)).toBe('Do not trust it')
     expect(html).not.toContain('class="ceiling"')
   })
 
   it('never paints a clip greener than its outcome, nor greener than the ceiling', () => {
     const base = { labels: [], not_evaluated: [] }
-    expect(colour({ ...base, outcome: 'verified_clip', level: { claimed: 'tee', proven: 'tee', ceiling: 'amber' } })).toBe('amber')
-    expect(colour({ ...base, outcome: 'verified_clip', level: { claimed: 'tee', proven: 'none', ceiling: 'red' } })).toBe('red')
-    expect(colour({ ...base, outcome: 'no_proof_found' })).toBe('grey')
-    expect(colour({ ...base, outcome: 'corrupted_proof' })).toBe('red')
+    expect(verdictLight({ ...base, outcome: 'verified_clip', level: { claimed: 'tee', proven: 'tee', ceiling: 'amber' } })).toBe('amber')
+    expect(verdictLight({ ...base, outcome: 'verified_clip', level: { claimed: 'tee', proven: 'none', ceiling: 'red' } })).toBe('red')
+    expect(verdictLight({ ...base, outcome: 'no_proof_found' })).toBe('grey')
+    expect(verdictLight({ ...base, outcome: 'corrupted_proof' })).toBe('red')
   })
 })
 
 describe('which labels are limits', () => {
   it('lists a matched watermark as checked, never under what the verdict does not cover', () => {
     const html = card('photo.jpg', { outcome: 'authentic', labels: ['watermark matched', 'revocation not checked'], not_evaluated: [] } as unknown as Verdict)
-    const limits = html.slice(html.indexOf('What this verdict does not cover'))
-    const checked = html.slice(html.indexOf('Also checked'), html.indexOf('What this verdict does not cover'))
+    const limits = html.slice(html.indexOf('Also not covered by this verdict'))
+    const checked = html.slice(html.indexOf('Also checked'), html.indexOf('Also not covered by this verdict'))
     expect(checked).toContain('<li>watermark matched</li>')
     expect(limits).toContain('<li>revocation not checked</li>')
     expect(limits).not.toContain('watermark matched')
@@ -182,18 +184,18 @@ describe('the headline of a clip says only what was compared', () => {
 
   it('says "signed frames" when the frames were read back from the file', () => {
     const html = card('clip.mp4', { ...base, content: { recomputed: true, detail: '2 GOPs read from the container' } })
-    expect(html).toContain('In part — these are signed frames of a longer recording.')
+    expect(html).toContain('These are signed frames of a longer recording, not the whole of it.')
   })
 
   it('does not, when the segment hashes came out of the proof alone', () => {
     const html = card('clip.mp4', { ...base, content: { recomputed: false, detail: 'recomputation not requested' } })
-    expect(html).not.toContain('these are signed frames')
+    expect(html).not.toContain('These are signed frames')
     expect(html).toContain('their frames were not compared with this file')
   })
 
   it('reads frames not compared as amber, never as a clip', () => {
     const v: Verdict = { outcome: 'frames_not_compared', labels: [], not_evaluated: [], segments: { verified: [] }, level: { claimed: 'tee', proven: 'none', ceiling: 'amber' } }
-    expect(colour(v)).toBe('amber')
+    expect(verdictLight(v)).toBe('amber')
     expect(card('clip.mp4', v)).toContain('Frames not compared')
   })
 
@@ -202,11 +204,11 @@ describe('the headline of a clip says only what was compared', () => {
   it('names timing differs on a re-timed clip and on a misdescribed original', async () => {
     const clip = await vectorVerdict('179-mp4-timing-clip-frame-frozen')
     expect(clip.outcome).toBe('frames_not_compared')
-    expect(colour(clip)).toBe('amber')
-    expect(card('clip.mp4', clip)).toContain('<li>timing differs</li>')
+    expect(verdictLight(clip)).toBe('amber')
+    expect(card('clip.mp4', clip)).toContain('timing differs')
     const original = await vectorVerdict('185-mp4-timing-original-misdescribed')
     expect(original.outcome).toBe('authentic')
-    expect(colour(original)).toBe('amber')
+    expect(verdictLight(original)).toBe('amber')
     expect(card('original.mp4', original)).toContain('timing differs')
   })
 })
@@ -271,13 +273,13 @@ describe('every line of evidence says where it comes from', () => {
 
 describe('the words around a verdict that is not the plain one', () => {
   it('says a proof it cannot read is not the same as no proof', () => {
-    expect(card('x.jpg', { outcome: 'no_proof_found', labels: [], not_evaluated: [], reason: 'payload is not a JSON object' })).toContain('carries no proof this page can read')
-    expect(card('x.jpg', { outcome: 'no_proof_found', labels: [], not_evaluated: [], reason: 'no trailer and no sidecar' })).toContain('This file carries no proof.')
+    expect(card('x.jpg', { outcome: 'no_proof_found', labels: [], not_evaluated: [], reason: 'payload is not a JSON object' })).toContain('carries no proof that can be read here')
+    expect(card('x.jpg', { outcome: 'no_proof_found', labels: [], not_evaluated: [], reason: 'no trailer and no sidecar' })).toContain('This file carries no proof. That does not make it false')
   })
 
   it('does not tell a clip under a red ceiling that the file is unchanged', () => {
     const html = card('clip.mp4', { outcome: 'verified_clip', labels: ['key revoked'], not_evaluated: [], content: { recomputed: true, detail: '' }, level: { claimed: 'tee', proven: 'tee', ceiling: 'red' } })
-    expect(html).toContain('a key behind the seal was revoked')
+    expect(html).toContain('A key behind the seal was revoked')
     expect(html).not.toContain('has not changed since it was sealed')
   })
 })
@@ -352,7 +354,7 @@ describe('the Content Credentials lane', () => {
     expect(lane.match(/<span class="source">Content Credentials, signature not checked<\/span>/g)?.length).toBe(rows)
     // The card keeps the spec's words and says where the proof was read, and holds no lane.
     const html = card('photo.jpg', v)
-    expect(html).toContain('<span class="badge">Authentic</span><span class="rest"> — signed at capture, file complete</span>')
+    expect(html).toContain('<h2>Authentic — signed at capture, file complete</h2>')
     expect(html).toContain('<dt>proof read from</dt>')
     expect(html).not.toContain('panel cc')
   })
@@ -361,8 +363,8 @@ describe('the Content Credentials lane', () => {
     const chain = store(manifest({ label: 'urn:c2pa:1', proof }), manifest({ label: 'urn:c2pa:0', ingredients: [['parentOf', 'urn:c2pa:1']] }))
     const v = await verify(jpegWithStore(edited, chain))
     const html = card('edited.jpg', v)
-    expect(html).toContain('This file carries no proof of its own — its Content Credentials carry the proof of the capture it was made from.')
-    expect(html).toContain('<span class="badge">No proof found</span>')
+    expect(html).toContain('Its Content Credentials carry the proof of the capture this file was made from.')
+    expect(html).toContain('<h2>No proof found</h2>')
     expect(html).toContain('<dt>proof identity of the source capture</dt>')
     expect(contentCredentials(v)).toContain('1 step up the parentOf chain (urn:c2pa:1) — the proof of the capture this file was made from')
   })
@@ -406,15 +408,5 @@ describe('the Content Credentials lane', () => {
     expect(lane).not.toContain('<img')
     expect(lane).not.toContain('<b>')
     expect(lane).toContain('&lt;img src=x onerror=alert(1)&gt;')
-  })
-})
-
-// The headline answers before the colour does, and they must agree: a red
-// verdict that opened with "Careful" told the reader the opposite of the card.
-describe('plain headlines', () => {
-  it('open with "No" for every red outcome, and only for those', () => {
-    for (const [outcome, line] of Object.entries(PLAIN)) {
-      expect(line.startsWith('No — '), outcome).toBe(COLOR[outcome as Verdict['outcome']] === 'red')
-    }
   })
 })
