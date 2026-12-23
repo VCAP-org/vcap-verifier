@@ -184,10 +184,15 @@ part of correctness:
   one click away, and the summary line names what is in use and says *custom*
   whenever the setup differs from what ships. Never fold a trust point
   anywhere its summary does not reach.
-- The verdict's **colour is §7's ceiling**, not the outcome: the page paints the
-  stricter of `level.ceiling` and the outcome's own colour, never greener, and
-  names the labels that set it with the core's `ceilingLabels` — never a list
-  of its own. An *authentic* file under an amber ceiling is not a "yes".
+- The verdict's **colour is §7's ceiling**, not the outcome: every surface
+  paints the stricter of `level.ceiling` and the outcome's own colour, never
+  greener. The light, the headline, the sentence and the plain reasons come
+  from the core's `summarize` (`core/src/summary.ts`), one table for this page
+  and the console: never write a second wording in a surface. "Verified" is
+  green's word alone, every red opens with "Do not trust it", and the reasons
+  are the `ceilingLabels`, one sentence each — `core/test/summary.test.ts`
+  holds all three over the corpus. §8's title and the labels stay on the card
+  as written, and a label already given as a reason is not repeated as a chip.
 - The page is one file in, one verdict out. A watermark is never a verdict: a
   mark read out of a file with no valid signature is an identifier in its own
   block, and the verdict card keeps the colour the signature layer gave it. A

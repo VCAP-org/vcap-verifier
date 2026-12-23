@@ -182,6 +182,11 @@ The ceiling is the verdict's light (§7), and a surface colours by it, not by
 returns the §7 labels that set it, from `labels` in the core's words — the
 revocation on red, the missing evidence on amber, the proven hardware on green
 (*sealed in the TEE*) — so a surface can say why without a list of its own.
+`summarize(verdict, 'file' | 'capture')` is the same verdict for a reader who
+has not read the specification: the light (the stricter of the outcome's cap
+and the ceiling), a headline, a sentence and one plain reason per ceiling
+label. `'capture'` is for a proof judged without its file. `WORDING` is the
+table behind it, as data. It is printed beside §8's words, never instead.
 
 `validated_at` says which instant every certificate path was checked at and
 **where that instant came from**: an RFC 3161 timestamp, a block on a public

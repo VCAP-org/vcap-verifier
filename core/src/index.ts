@@ -1,5 +1,7 @@
 export { verify, coreHashOf, extractCore, SOURCE_CAPTURE } from './verify.js'
-export { ceilingLabels } from './ceiling.js'
+export { ceilingLabels, CEILING_LABELS } from './ceiling.js'
+export { summarize, verdictLight, wordingKey, WORDING, OUTCOME_LIGHT } from './summary.js'
+export type { Light, Reason, Subject, Summary, Words, WordingKey } from './summary.js'
 export type { Verdict, VerifyOptions, Outcome } from './verify.js'
 export { parseTrailer, buildTrailer, replaceTrailer } from './trailer.js'
 export { extractProof, PROOF_LABEL } from './carrier.js'
